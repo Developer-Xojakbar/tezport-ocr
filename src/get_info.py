@@ -147,20 +147,11 @@ def _normalize_type_code(raw: str) -> Optional[str]:
     return "".join(chars)
 
 
-def _get_container_type(texts: List[str]) -> str:
-    if not _CONTAINER_TYPE_MAP:
-        return ""
-
+def _get_container_iso_code(texts: List[str]) -> str:
     for text in texts:
-        if len(text) != 4:
-            continue
-
         code = _normalize_type_code(text)
-        if not code:
-            continue
-
-        if code in _CONTAINER_TYPE_MAP:
-            return _CONTAINER_TYPE_MAP[code]
+        if code and code in _CONTAINER_TYPE_MAP:
+            return code
 
     return ""
 
@@ -182,15 +173,12 @@ def _get_container_number(texts: List[str]) -> str:
     return ""
 
 
-def get_info(texts: List[str], detect: Optional[str] = None, scores: Optional[List[float]] = None) -> Dict[str, str]:
-    container_number = None
-    container_type = None
-    car = None
-
+def get_info(texts: List[str], detect: Optional[str] = None, scores: Optional[List[float]] = None) -> Dict[str, str | float]:
     if detect is None:
         return {
             'number': '',
             'type': '',
+            'isoCode': '',
             'scores_mean': 0
         }
 
@@ -206,11 +194,12 @@ def get_info(texts: List[str], detect: Optional[str] = None, scores: Optional[Li
         }
     
     filtered_texts = _filter_by_length(texts)
-    container_type = _get_container_type(filtered_texts)
+    iso_code = _get_container_iso_code(filtered_texts)
     container_number = _get_container_number(filtered_texts)
     
     return {
         'number': container_number or '',
-        'type': container_type or '',
+        'type': _CONTAINER_TYPE_MAP.get(iso_code, ''),
+        'isoCode': iso_code,
         'scores_mean': scores_mean
     }
